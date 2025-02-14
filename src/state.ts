@@ -22,6 +22,11 @@ const DEBUG = !GLib.getenv("GREETD_SOCK");
 const TMP = DEBUG ? "/tmp/greeter-debug" : "/tmp/greeter";
 const wallpaper_path = `${TMP}/wallpaper`;
 
+export enum Mode {
+  Greeter = "greeter",
+  ScreenLock = "lock",
+}
+
 const State = Object.assign(
   {
     wallpaper: wallpaper_path,
@@ -38,6 +43,7 @@ const State = Object.assign(
       { name: "Do nothing", cmd: ":" },
     ],
     selected_session: Variable(0),
+    mode: Mode.Greeter,
     debug: DEBUG,
     darkMode: false,
     tmp: TMP,

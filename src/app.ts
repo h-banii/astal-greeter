@@ -7,8 +7,11 @@ import Notify, {
   NotificationState,
 } from "./windows/notify";
 import { execAsync, GLib, Variable } from "astal";
-import State from "./state";
+import Lock from "./windows/lock";
+import State, { Mode } from "./state";
 import Fetch from "./fetch";
+
+import GtkSessionLock from "gi://Gtk4SessionLock";
 
 async function main() {
   const notification: Variable<NotificationState> = Variable(
@@ -34,14 +37,35 @@ async function main() {
     })
     .then((css) => App.apply_css(css));
 
-  const windows = new Map<Gdk.Monitor, Gtk.Widget[]>();
+  let instance: GtkSessionLock.Instance;
+
+  if (State.mode == Mode.ScreenLock) {
+    instance = new GtkSessionLock.Instance();
+
+    instance.connect('locked', () => print("locked"));
+    instance.connect('failed', () => print("failed"));
+    instance.connect('unlocked', () => print("unlocked"));
+
+    if (!instance.lock()) {
+      App.quit();
+    }
+  }
+
   App.get_monitors()
     .reverse()
     .map((gdkmonitor: Gdk.Monitor) => {
-      const showLoginPopup = Variable(false);
-      const login = Login(gdkmonitor, showLoginPopup, notification);
-      const background = Background(gdkmonitor, showLoginPopup, notification);
-      windows.set(gdkmonitor, [login, background]);
+      const showPopup = Variable(false);
+      // const background = Background(gdkmonitor, showPopup, notification);
+      switch(State.mode) {
+        case Mode.Greeter:
+          const login = Login(gdkmonitor, showPopup, notification);
+          break;
+        case Mode.ScreenLock:
+          const lock = Lock(gdkmonitor, showPopup, notification, instance);
+          instance.assign_window_to_monitor(lock, gdkmonitor);
+          // instance.assign_window_to_monitor(background, gdkmonitor);
+          break;
+      }
     });
 }
 
