@@ -22,6 +22,16 @@
           astalPackages.greet
           pkgs.matugen
           pkgs.dart-sass
+          (pkgs.gtk4-layer-shell.overrideAttrs (prevAttrs: rec {
+            version = "1.1.0";
+
+            src = pkgs.fetchFromGitHub {
+              owner = "wmww";
+              repo = "gtk4-layer-shell";
+              rev = "v${version}";
+              hash = "sha256-UGhFeaBBIfC4ToWdyoX+oUzLlqJsjF++9U7mtszE0y0=";
+            };
+          }))
           self.packages.${system}.fontloader
         ]
         ++ (with pkgs.gst_all_1; [
